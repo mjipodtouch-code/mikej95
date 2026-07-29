@@ -1,6 +1,42 @@
-import Link from "next/link";
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth';
 
 export default function SignupPage() {
+  const router = useRouter();
+  const { signup } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    // Client-side validation
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      await signup(email, password, businessName || undefined);
+      router.push('/dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Signup failed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50">
       <div className="w-full max-w-md mx-4">
@@ -16,51 +52,81 @@ export default function SignupPage() {
               Get started with ReceptionAI
             </p>
           </div>
-          <div className="space-y-4">
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Full name
+              <label
+                htmlFor="businessName"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
+                Business name
               </label>
               <input
+                id="businessName"
                 type="text"
-                placeholder="John Doe"
-                disabled
-                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm bg-slate-50 text-slate-400"
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                placeholder="My Business"
+                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
               />
             </div>
+
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
                 Email
               </label>
               <input
+                id="email"
                 type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                disabled
-                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm bg-slate-50 text-slate-400"
+                required
+                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
               />
             </div>
+
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
                 Password
               </label>
               <input
+                id="password"
                 type="password"
-                placeholder="••••••••"
-                disabled
-                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm bg-slate-50 text-slate-400"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Min. 8 characters"
+                required
+                minLength={8}
+                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
               />
             </div>
+
             <button
-              disabled
-              className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white opacity-50 cursor-not-allowed"
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              Create account
+              {isSubmitting ? 'Creating account...' : 'Create account'}
             </button>
-          </div>
+          </form>
+
           <p className="mt-6 text-center text-sm text-slate-500">
-            Signup coming soon.{" "}
-            <Link href="/" className="text-blue-600 hover:underline">
-              Back home
+            Already have an account?{' '}
+            <Link href="/login" className="text-blue-600 hover:underline">
+              Log in
             </Link>
           </p>
         </div>

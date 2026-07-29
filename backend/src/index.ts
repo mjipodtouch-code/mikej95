@@ -6,6 +6,9 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 
+import { authenticate } from './middleware/auth';
+import { runMigrations } from './db/runMigrations';
+
 import healthRouter from './routes/health';
 import authRouter from './routes/auth';
 import documentsRouter from './routes/documents';
@@ -37,9 +40,9 @@ app.use('/api/', limiter);
 // Routes
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
-app.use('/api/documents', documentsRouter);
-app.use('/api/chat', chatRouter);
-app.use('/api/analytics', analyticsRouter);
+app.use('/api/documents', authenticate, documentsRouter);
+app.use('/api/chat', authenticate, chatRouter);
+app.use('/api/analytics', authenticate, analyticsRouter);
 
 // 404 handler
 app.use((_req, res) => {
@@ -52,8 +55,20 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
   res.status(500).json({ error: 'Internal server error' });
 });
 
-app.listen(PORT, () => {
-  console.log(`ReceptionAI API server running on port ${PORT}`);
-});
+// Run DB migrations on startup, then start server
+async function start() {
+  try {
+    await runMigrations();
+    console.log('Migrations complete');
+  } catch (err) {
+    console.error('Migration error — starting without migrations:', err);
+  }
+
+  app.listen(PORT, () => {
+    console.log(`ReceptionAI API server running on port ${PORT}`);
+  });
+}
+
+start();
 
 export default app;
