@@ -39,6 +39,20 @@ export default function DashboardPage() {
           <Link href="/" className="text-xl font-bold text-slate-900">
             Reception<span className="text-blue-600">AI</span>
           </Link>
+          <nav className="flex items-center gap-6">
+            <Link
+              href="/dashboard"
+              className="text-sm font-medium text-blue-600"
+            >
+              Dashboard
+            </Link>
+            <Link
+              href="/dashboard/documents"
+              className="text-sm font-medium text-slate-500 hover:text-slate-700 transition-colors"
+            >
+              Documents
+            </Link>
+          </nav>
           <div className="flex items-center gap-4">
             <span className="text-sm text-slate-600">
               {user.businessName || user.email}
