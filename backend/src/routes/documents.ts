@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { query } from '../db/pool';
 import { upload } from '../config/upload';
+import { indexDocument } from '../services/indexer';
 
 const router = Router();
 
@@ -47,6 +48,13 @@ router.post('/upload', upload.single('file'), async (req: Request, res: Response
     );
 
     const doc = result.rows[0];
+
+    // Auto-index .txt files (fire and forget — don't block the response)
+    if (type === 'txt') {
+      indexDocument(doc.id, userId).catch((err) => {
+        console.error(`Auto-index failed for document ${doc.id}:`, err);
+      });
+    }
 
     res.status(201).json({
       document: {
@@ -120,7 +128,7 @@ router.delete('/:id', async (req: Request, res: Response): Promise<void> => {
 
     const filePath = result.rows[0].file_path;
 
-    // Delete from database
+    // Delete from database (document_chunks cascade via ON DELETE CASCADE)
     await query('DELETE FROM documents WHERE id = $1 AND user_id = $2', [id, userId]);
 
     // Remove file from disk if it exists
@@ -163,6 +171,11 @@ router.post('/faq', async (req: Request, res: Response): Promise<void> => {
     );
 
     const doc = result.rows[0];
+
+    // Auto-index FAQ after creation (fire and forget)
+    indexDocument(doc.id, userId).catch((err) => {
+      console.error(`Auto-index failed for FAQ ${doc.id}:`, err);
+    });
 
     res.status(201).json({
       document: {
@@ -213,6 +226,11 @@ router.put('/faq/:id', async (req: Request, res: Response): Promise<void> => {
 
     const doc = result.rows[0];
 
+    // Re-index updated FAQ (fire and forget)
+    indexDocument(doc.id, userId).catch((err) => {
+      console.error(`Re-index failed for FAQ ${doc.id}:`, err);
+    });
+
     res.json({
       document: {
         id: doc.id,
@@ -244,11 +262,8 @@ router.post('/:id/index', async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
-    // Placeholder: just mark as indexed (real RAG pipeline later)
-    await query(
-      'UPDATE documents SET indexed = true, updated_at = NOW() WHERE id = $1',
-      [id]
-    );
+    // Run the indexing pipeline
+    await indexDocument(id, userId);
 
     res.json({ document: { id, indexed: true } });
   } catch (err: any) {
